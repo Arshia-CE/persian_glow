@@ -1,4 +1,4 @@
-# Glow on Persian Digits — DGM HW4 (Practical Assignment)
+# Glow on Persian Digits 
 
 A from-scratch, modular PyTorch implementation of **Glow** (Kingma & Dhariwal,
 2018) trained on the KNTU binary Persian-digit dataset. No `nflows` or other
