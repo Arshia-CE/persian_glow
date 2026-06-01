@@ -1,7 +1,6 @@
 # Glow on Persian Digits 
 
-A from-scratch, modular PyTorch implementation of **Glow** (Kingma & Dhariwal,
-2018) trained on the KNTU binary Persian-digit dataset. No `nflows` or other
+A from-scratch, modular PyTorch implementation of **Glow** (Kingma & Dhariwal, 2018) trained on the KNTU binary Persian-digit dataset. No `nflows` or other
 pre-built flow layers are used — ActNorm, the invertible 1×1 convolution, the
 affine coupling layer, squeeze/split and the multi-scale stacking are all
 implemented here.
