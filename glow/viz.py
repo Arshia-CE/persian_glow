@@ -1,16 +1,3 @@
-"""
-viz.py
-------
-The three empirical artifacts required by Task 3:
-
-  1. optimization_curve  -- train vs validation NLL across epochs
-  2. latent_interpolation -- linear walk between two sampled digits' latents
-  3. sample_grid          -- 8x8 grid of fresh samples from the prior
-
-Plus a small diagnostics plot of the per-level prior / log-det traces.
-All functions return a matplotlib Figure so the notebook can show or save them.
-"""
-
 from typing import Dict, List
 
 import torch

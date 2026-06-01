@@ -1,21 +1,3 @@
-"""
-multiscale.py
--------------
-Task 2 -- squeeze/split modules and the top-level multi-scale Glow model that
-sequences L levels of K flow steps and exposes clean forward / inverse / sample
-entry-points.
-
-Per level i (forward / training pass):
-
-    Squeeze  ->  [Step of Flow] x K  ->  Split   (split only for i < L-1)
-
-A "Step of Flow" is  ActNorm -> Invertible1x1 -> AffineCoupling.
-
-The complete latent code is z = concat(z_1, ..., z_L): one slice factored out at
-each split plus the final remaining tensor z_L.  Generation reverses the whole
-cascade from level L back down to level 1.
-"""
-
 from typing import List, Tuple
 
 import torch
@@ -27,9 +9,7 @@ from .losses import gaussian_logp
 from .data import preprocess, postprocess
 
 
-# --------------------------------------------------------------------------- #
-#  Squeeze  (space -> channels) and its exact inverse
-# --------------------------------------------------------------------------- #
+
 def squeeze(x: torch.Tensor) -> torch.Tensor:
     """[B,C,H,W] -> [B,4C,H/2,W/2] by folding each 2x2 spatial block into 4
     channels.  Implemented with explicit permute+reshape so local pixel
@@ -52,9 +32,7 @@ def unsqueeze(x: torch.Tensor) -> torch.Tensor:
     return x
 
 
-# --------------------------------------------------------------------------- #
-#  One step of flow
-# --------------------------------------------------------------------------- #
+
 class FlowStep(nn.Module):
     """ActNorm -> Invertible 1x1 Conv -> Affine Coupling."""
 
@@ -78,9 +56,8 @@ class FlowStep(nn.Module):
         return y
 
 
-# --------------------------------------------------------------------------- #
-#  Full Glow model
-# --------------------------------------------------------------------------- #
+
+
 class Glow(nn.Module):
     def __init__(self, cfg: GlowConfig):
         super().__init__()
@@ -106,7 +83,7 @@ class Glow(nn.Module):
             else:
                 self.latent_shapes.append((c, size, size))       # final z_L
 
-    # ---------------- forward / training ---------------- #
+    
     def forward(self, x: torch.Tensor, return_diagnostics: bool = False):
         """x: raw binary digits [B,1,H,W] in {0,1}.
         Returns (z_list, log_pz[B], logdet[B]) or, with return_diagnostics=True,
@@ -140,7 +117,7 @@ class Glow(nn.Module):
             return z_list, log_pz, logdet, diag
         return z_list, log_pz, logdet
 
-    # ---------------- inverse / generation ---------------- #
+
     @torch.no_grad()
     def inverse(self, z_list: List[torch.Tensor]) -> torch.Tensor:
         """Run the cascade backwards from level L down to level 1.
@@ -164,7 +141,7 @@ class Glow(nn.Module):
         ]
         return self.inverse(z_list)
 
-    # ---------------- helpers ---------------- #
+
     def flatten_latents(self, z_list: List[torch.Tensor]) -> torch.Tensor:
         """Concatenate the per-level latents into one [B, D] vector
         (used for interpolation)."""

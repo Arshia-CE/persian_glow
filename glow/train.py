@@ -1,15 +1,3 @@
-"""
-train.py
---------
-Task 3 -- transparent training.
-
-Trains the Glow model by minimising the mean NLL, logs the separate objective
-components (per-level Gaussian log-prior and per-level log-determinant) every
-`cfg.log_every` iterations so vanishing-gradient / collapsing-prior pathologies
-are visible, tracks running-average train NLL and per-epoch validation NLL, and
-saves the trained weights for the live generation demo.
-"""
-
 import os
 import time
 import math
@@ -112,7 +100,8 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
 
             global_step += 1
 
-        # ---- end of epoch: validation ----
+
+
         val = evaluate(model, val_loader, cfg)
         ep_train_nll = epoch_nll_sum / max(epoch_n, 1)
         history["epoch"].append(epoch)

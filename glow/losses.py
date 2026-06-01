@@ -1,18 +1,3 @@
-"""
-losses.py
----------
-Likelihood pieces of the training objective.
-
-The full objective (assignment 2.4.2) is the mean negative log-likelihood:
-
-    L(theta) = - (1/B) * sum_b [ sum_i log p_Z(z_i^b)  +  sum_layers logdet^b ]
-
-`gaussian_logp` evaluates the standard-normal log-density of one factored-out
-latent sub-vector; the model sums these across levels.  `nll_and_bpd` turns the
-accumulated prior log-prob and log-determinant into the final scalar loss and a
-human-readable bits-per-dim figure.
-"""
-
 import math
 import torch
 

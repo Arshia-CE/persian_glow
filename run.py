@@ -1,16 +1,3 @@
-"""
-run.py
-------
-Headless end-to-end driver: trains Glow on the Persian digits and writes all
-three required artifacts (optimization curve, sample grid, latent interpolation)
-plus the diagnostics plot and the model checkpoint into the run directory.
-
-Runs start-to-finish out of the box:
-
-    python run.py                 # full assignment config (L=2, K=8)
-    python run.py --quick         # fast smoke run
-    python run.py --epochs 30 --k 8 --hidden 128 --batch 64
-"""
 
 import argparse
 import os

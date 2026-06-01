@@ -1,32 +1,8 @@
-"""
-layers.py
----------
-Task 1 -- the three fundamental invertible building blocks of a Glow flow step,
-each implemented from scratch (no `nflows`/pre-built flow layers).
-
-Every layer follows the same contract:
-
-    forward(x)            -> (y,  logdet)     # data -> latent direction (training)
-    inverse(y)            -> x                # latent -> data direction (sampling)
-
-`logdet` is a tensor of shape [B] giving the per-sample log|det Jacobian| of the
-forward map, accumulated by the model to form the change-of-variables term.
-
-Reference (assignment Table 1), with x,y of shape [B,C,H,W]:
-
-  ActNorm          y = (x + t) * s            logdet = H*W * sum_c log|s_c|
-  Invertible 1x1   y = W x  (over channels)   logdet = H*W * log|det W|
-  Affine Coupling  ya=xa ; yb=xb*exp(s)+t     logdet = sum(s)
-"""
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
 
-# --------------------------------------------------------------------------- #
-#  ActNorm
-# --------------------------------------------------------------------------- #
 class ActNorm(nn.Module):
     """Channel-wise affine normalisation with data-dependent initialisation.
 
@@ -67,9 +43,8 @@ class ActNorm(nn.Module):
         return x
 
 
-# --------------------------------------------------------------------------- #
-#  Invertible 1x1 convolution
-# --------------------------------------------------------------------------- #
+
+
 class InvConv1x1(nn.Module):
     """Learnable channel mixing.  W is square [C,C], initialised orthogonal.
     The exact log-determinant is obtained with torch.linalg.slogdet(W)."""
@@ -95,9 +70,9 @@ class InvConv1x1(nn.Module):
         return x
 
 
-# --------------------------------------------------------------------------- #
-#  Coupling network NN(.)  -- a small residual CNN
-# --------------------------------------------------------------------------- #
+
+
+
 class CouplingNet(nn.Module):
     """3-conv residual network that maps xa (Ca channels) -> (logs, t),
     each with Ca channels.  Uses GroupNorm + ReLU.  The final conv is
@@ -134,9 +109,8 @@ def _groups_for(channels: int) -> int:
     return 1
 
 
-# --------------------------------------------------------------------------- #
-#  Affine coupling layer
-# --------------------------------------------------------------------------- #
+
+
 class AffineCoupling(nn.Module):
     """Splits channels into (xa, xb).  xa passes through untouched and
     conditions an affine transform of xb.  The Jacobian is triangular, so the

@@ -1,22 +1,3 @@
-"""
-data.py
--------
-Data loading, pre-processing and (de)quantisation for the KNTU Persian-digit
-dataset (binary 65x65 PNGs, organised in folders 0/ .. 9/).
-
-Pipeline for one image, with every step's log-determinant accounted for so the
-final negative log-likelihood is an *exact* density (and convertible to bits/dim):
-
-    PNG (65x65, {0,1})
-      -> resize to 64x64                        (deterministic, no logdet)
-      -> uniform dequantisation  x + U(0,1)      (turns discrete -> continuous)
-      -> scale into [0,1]        / n_bins
-      -> optional logit map      logit(a+(1-2a)x) (maps [0,1] -> R, logdet tracked)
-
-The forward preprocessing `preprocess()` returns (y, logdet_preprocess) and the
-inverse `postprocess()` maps a latent-space tensor back to a [0,1] image for display.
-"""
-
 import os
 import zipfile
 from typing import List, Tuple
@@ -29,19 +10,16 @@ from PIL import Image
 from .config import GlowConfig
 
 
-# --------------------------------------------------------------------------- #
-#  Extraction helper
-# --------------------------------------------------------------------------- #
 def ensure_extracted(cfg: GlowConfig) -> str:
     """Extract the dataset zip once into cfg.data_root and return the folder
     that directly contains the digit class sub-directories."""
     os.makedirs(cfg.data_root, exist_ok=True)
-    # Already extracted?  (look for any of the class folders)
+
     if any(os.path.isdir(os.path.join(cfg.data_root, str(d))) for d in range(10)):
         return cfg.data_root
     with zipfile.ZipFile(cfg.zip_path, "r") as zf:
         zf.extractall(cfg.data_root)
-    # Some zips nest everything under a single top folder; resolve that.
+
     if not any(os.path.isdir(os.path.join(cfg.data_root, str(d))) for d in range(10)):
         for name in os.listdir(cfg.data_root):
             sub = os.path.join(cfg.data_root, name)
@@ -52,9 +30,6 @@ def ensure_extracted(cfg: GlowConfig) -> str:
     return cfg.data_root
 
 
-# --------------------------------------------------------------------------- #
-#  Dataset
-# --------------------------------------------------------------------------- #
 class PersianDigits(Dataset):
     """Returns (image_tensor in [0,1] with shape [1,H,W], label)."""
 
@@ -93,9 +68,7 @@ def _to_float(img: Image.Image) -> "np.ndarray":
     return a
 
 
-# --------------------------------------------------------------------------- #
-#  Dataloaders
-# --------------------------------------------------------------------------- #
+
 def make_loaders(cfg: GlowConfig) -> Tuple[DataLoader, DataLoader, PersianDigits]:
     ds = PersianDigits(cfg)
     n_val = int(len(ds) * cfg.val_fraction)
@@ -113,9 +86,6 @@ def make_loaders(cfg: GlowConfig) -> Tuple[DataLoader, DataLoader, PersianDigits
     return train_loader, val_loader, ds
 
 
-# --------------------------------------------------------------------------- #
-#  (De)quantisation + logit preprocessing  (log-det aware)
-# --------------------------------------------------------------------------- #
 def preprocess(x: torch.Tensor, cfg: GlowConfig) -> Tuple[torch.Tensor, torch.Tensor]:
     """
     x : [B,C,H,W] pixel values in {0,1} (binary digits).
@@ -126,7 +96,6 @@ def preprocess(x: torch.Tensor, cfg: GlowConfig) -> Tuple[torch.Tensor, torch.Te
     n_bins = cfg.n_bins
     logdet = x.new_zeros(B)
 
-    # 1) uniform dequantisation:  x_pixel in {0..n_bins-1}  ->  + U(0,1)
     x = x * (n_bins - 1)                 # {0,1} -> {0, n_bins-1}
     x = x + torch.rand_like(x)           # add uniform noise
     # 2) scale to [0,1)
