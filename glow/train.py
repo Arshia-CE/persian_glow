@@ -4,7 +4,7 @@ import math
 from typing import Dict
 
 import torch
-from tqdm import tqdm
+from tqdm.auto import tqdm
 
 from .config import GlowConfig
 from .losses import nll_and_bpd
@@ -61,13 +61,12 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
     running_nll = None
     t0 = time.time()
 
-    epoch_bar = tqdm(range(cfg.n_epochs), desc="epochs", unit="ep", position=0)
+    epoch_bar = tqdm(range(cfg.n_epochs), desc="epochs", unit="ep")
     for epoch in epoch_bar:
         model.train()
         epoch_nll_sum, epoch_n = 0.0, 0
 
-        batch_bar = tqdm(train_loader, desc=f"ep {epoch:02d}", unit="batch",
-                         position=1, leave=False)
+        batch_bar = tqdm(train_loader, desc=f"ep {epoch:02d}", unit="batch", leave=False)
         for x, _ in batch_bar:
             x = x.to(cfg.device)
 
@@ -90,14 +89,13 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
             epoch_nll_sum += nll_v * x.shape[0]
             epoch_n += x.shape[0]
 
-            batch_bar.set_postfix(nll=f"{running_nll:.1f}", bpd=f"{float(bpd.detach()):.3f}")
-
             if global_step % cfg.log_every == 0:
                 history["iter"].append(global_step)
                 history["train_nll"].append(running_nll)
                 history["train_bpd"].append(float(bpd.detach()))
                 history["level_logpz"].append(diag["level_logpz"])
                 history["level_logdet"].append(diag["level_logdet"])
+                batch_bar.set_postfix(nll=f"{running_nll:.1f}", bpd=f"{float(bpd.detach()):.3f}")
                 msg = (f"[ep {epoch:02d} it {global_step:05d}] "
                        f"nll(run)={running_nll:8.1f}  bpd={float(bpd.detach()):6.3f}  "
                        f"logpz/lvl={['%.0f' % v for v in diag['level_logpz']]}  "

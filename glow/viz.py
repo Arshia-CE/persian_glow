@@ -40,25 +40,38 @@ def diagnostics_curve(history: Dict):
     return fig
 
 
-def _grid(images: torch.Tensor, nrow: int):
-    """images: [N,1,H,W] in [0,1] -> single [H*r, W*c] canvas."""
+def _grid(images: torch.Tensor, nrow: int, pad: int = 2, pad_value: float = 1.0):
+    """images: [N,1,H,W] in [0,1] -> single canvas with `pad`-pixel separators
+    (white by default) drawn between tiles and around the border, so each
+    individual sample is clearly delineated."""
     images = images.detach().cpu().clamp(0, 1)
     N, C, H, W = images.shape
     ncol = int(np.ceil(N / nrow))
-    canvas = torch.ones(nrow * H, ncol * W)
+    Hc = nrow * H + pad * (nrow + 1)
+    Wc = ncol * W + pad * (ncol + 1)
+    canvas = torch.full((Hc, Wc), float(pad_value))
     for idx in range(N):
         r, c = idx // ncol, idx % ncol
-        canvas[r*H:(r+1)*H, c*W:(c+1)*W] = images[idx, 0]
+        y0 = pad + r * (H + pad)
+        x0 = pad + c * (W + pad)
+        canvas[y0:y0 + H, x0:x0 + W] = images[idx, 0]
     return canvas.numpy()
 
 
 def sample_grid(model, n: int = 64, nrow: int = 8, temperature: float = 0.7,
-                device=None):
+                device=None, binarize: bool = False, threshold: float = 0.5,
+                pad: int = 2):
+    """Draw n samples and tile them. `binarize=True` thresholds each pixel at
+    `threshold` (legitimate here: the digits are 1-bit, and dequantisation maps
+    black->[0,0.5), white->[0.5,1)), which removes the dequantisation speckle so
+    the digit shape is visible."""
     imgs = model.sample(n, temperature=temperature, device=device)
-    canvas = _grid(imgs, nrow)
+    shown = (imgs > threshold).float() if binarize else imgs
+    canvas = _grid(shown, nrow, pad=pad, pad_value=1.0)
     fig, ax = plt.subplots(figsize=(8, 8))
     ax.imshow(canvas, cmap="gray", vmin=0, vmax=1)
-    ax.set_title(f"{n} samples from prior (T={temperature})")
+    extra = ", binarized" if binarize else ""
+    ax.set_title(f"{n} samples from prior (T={temperature}{extra})")
     ax.axis("off")
     fig.tight_layout()
     return fig, imgs
