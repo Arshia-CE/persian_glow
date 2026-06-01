@@ -15,7 +15,7 @@ class GlowConfig:
     # architecture  
     L: int = 2                    
     K: int = 8                    
-    hidden_channels: int = 128    
+    hidden_channels: int = 256    
     lu_decompose: bool = False    
 
     # pre-processing 
@@ -26,8 +26,10 @@ class GlowConfig:
 
     # optimisation 
     batch_size: int = 64
-    lr: float = 1e-4
-    n_epochs: int = 20
+    lr: float = 1e-4             
+    lr_min: float = 1e-5
+
+    n_epochs: int = 60
     grad_clip: float = 50.0
     weight_decay: float = 0.0
     warmup_iters: int = 200       

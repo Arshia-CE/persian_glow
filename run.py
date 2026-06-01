@@ -1,8 +1,7 @@
-
 import argparse
 import os
 import matplotlib
-matplotlib.use("Agg")            # headless
+matplotlib.use("Agg")            
 import matplotlib.pyplot as plt
 import torch
 
@@ -16,7 +15,7 @@ def parse_args():
     p.add_argument("--epochs", type=int, default=None)
     p.add_argument("--k", type=int, default=8)
     p.add_argument("--levels", type=int, default=2)
-    p.add_argument("--hidden", type=int, default=128)
+    p.add_argument("--hidden", type=int, default=256)
     p.add_argument("--batch", type=int, default=64)
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--temperature", type=float, default=0.7)
@@ -25,10 +24,11 @@ def parse_args():
 
 def main():
     args = parse_args()
+    base = GlowConfig()
     cfg = GlowConfig(
         L=args.levels, K=args.k, hidden_channels=args.hidden,
         batch_size=args.batch, lr=args.lr,
-        n_epochs=args.epochs if args.epochs is not None else 20,
+        n_epochs=args.epochs if args.epochs is not None else base.n_epochs,
     )
     if args.quick:
         cfg.K = min(cfg.K, 4)

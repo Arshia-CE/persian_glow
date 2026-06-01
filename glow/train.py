@@ -15,6 +15,17 @@ def _set_lr(optimizer, lr):
         g["lr"] = lr
 
 
+def lr_at(step: int, total_steps: int, cfg: GlowConfig) -> float:
+    """Linear warm-up to cfg.lr, then cosine decay down to cfg.lr_min over the
+    rest of training. Decaying toward a low floor lets the model keep refining
+    the coarse (deep) level after the cheap background-modelling gains flatten."""
+    if step < cfg.warmup_iters:
+        return cfg.lr * (step + 1) / cfg.warmup_iters
+    progress = (step - cfg.warmup_iters) / max(1, total_steps - cfg.warmup_iters)
+    progress = min(max(progress, 0.0), 1.0)
+    return cfg.lr_min + 0.5 * (cfg.lr - cfg.lr_min) * (1.0 + math.cos(math.pi * progress))
+
+
 @torch.no_grad()
 def evaluate(model, loader, cfg) -> Dict[str, float]:
     model.eval()
@@ -59,6 +70,7 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
 
     global_step = 0
     running_nll = None
+    total_steps = cfg.n_epochs * len(train_loader)
     t0 = time.time()
 
     epoch_bar = tqdm(range(cfg.n_epochs), desc="epochs", unit="ep")
@@ -70,11 +82,7 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
         for x, _ in batch_bar:
             x = x.to(cfg.device)
 
-            # linear LR warm-up
-            if global_step < cfg.warmup_iters:
-                _set_lr(optimizer, cfg.lr * (global_step + 1) / cfg.warmup_iters)
-            else:
-                _set_lr(optimizer, cfg.lr)
+            _set_lr(optimizer, lr_at(global_step, total_steps, cfg))
 
             z_list, log_pz, logdet, diag = model(x, return_diagnostics=True)
             nll, bpd = nll_and_bpd(log_pz, logdet, cfg.data_dim)
@@ -95,7 +103,8 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
                 history["train_bpd"].append(float(bpd.detach()))
                 history["level_logpz"].append(diag["level_logpz"])
                 history["level_logdet"].append(diag["level_logdet"])
-                batch_bar.set_postfix(nll=f"{running_nll:.1f}", bpd=f"{float(bpd.detach()):.3f}")
+                cur_lr = optimizer.param_groups[0]["lr"]
+                batch_bar.set_postfix(nll=f"{running_nll:.1f}", bpd=f"{float(bpd.detach()):.3f}", lr=f"{cur_lr:.2e}")
                 msg = (f"[ep {epoch:02d} it {global_step:05d}] "
                        f"nll(run)={running_nll:8.1f}  bpd={float(bpd.detach()):6.3f}  "
                        f"logpz/lvl={['%.0f' % v for v in diag['level_logpz']]}  "
