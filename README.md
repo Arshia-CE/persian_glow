@@ -84,8 +84,8 @@ the fly during the presentation.
 
 ## Notes on training to convergence
 
-On CPU a single epoch over the ~13k digits takes a few minutes; the full
-`L=2, K=8`, ~20-epoch run that yields clean digit samples should be done on a
+On a low spec GPU a single epoch over the ~13k digits takes a few minutes; the full
+`L=2, K=8`, ~20-epoch run that yields clean digit samples should be done on a hifg end
 GPU (set `cfg.device` is automatic). With only a handful of iterations the loss
 already drops sharply (binary digits are low-entropy), but recognisable samples
 require the full schedule.
