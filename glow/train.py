@@ -4,6 +4,7 @@ import math
 from typing import Dict
 
 import torch
+from tqdm import tqdm
 
 from .config import GlowConfig
 from .losses import nll_and_bpd
@@ -60,11 +61,14 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
     running_nll = None
     t0 = time.time()
 
-    for epoch in range(cfg.n_epochs):
+    epoch_bar = tqdm(range(cfg.n_epochs), desc="epochs", unit="ep", position=0)
+    for epoch in epoch_bar:
         model.train()
         epoch_nll_sum, epoch_n = 0.0, 0
 
-        for x, _ in train_loader:
+        batch_bar = tqdm(train_loader, desc=f"ep {epoch:02d}", unit="batch",
+                         position=1, leave=False)
+        for x, _ in batch_bar:
             x = x.to(cfg.device)
 
             # linear LR warm-up
@@ -86,6 +90,8 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
             epoch_nll_sum += nll_v * x.shape[0]
             epoch_n += x.shape[0]
 
+            batch_bar.set_postfix(nll=f"{running_nll:.1f}", bpd=f"{float(bpd.detach()):.3f}")
+
             if global_step % cfg.log_every == 0:
                 history["iter"].append(global_step)
                 history["train_nll"].append(running_nll)
@@ -96,11 +102,11 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
                        f"nll(run)={running_nll:8.1f}  bpd={float(bpd.detach()):6.3f}  "
                        f"logpz/lvl={['%.0f' % v for v in diag['level_logpz']]}  "
                        f"logdet/lvl={['%.0f' % v for v in diag['level_logdet']]}")
-                print(msg, flush=True)
+                tqdm.write(msg)
 
             global_step += 1
 
-
+        batch_bar.close()
 
         val = evaluate(model, val_loader, cfg)
         ep_train_nll = epoch_nll_sum / max(epoch_n, 1)
@@ -108,9 +114,17 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
         history["epoch_train_nll"].append(ep_train_nll)
         history["val_nll"].append(val["nll"])
         history["val_bpd"].append(val["bpd"])
-        print(f"==> epoch {epoch:02d} | train_nll {ep_train_nll:8.1f} "
-              f"| val_nll {val['nll']:8.1f} | val_bpd {val['bpd']:.3f} "
-              f"| {time.time()-t0:5.0f}s", flush=True)
+
+        epoch_bar.set_postfix(
+            train_nll=f"{ep_train_nll:.1f}",
+            val_nll=f"{val['nll']:.1f}",
+            val_bpd=f"{val['bpd']:.3f}",
+        )
+        tqdm.write(
+            f"==> epoch {epoch:02d} | train_nll {ep_train_nll:8.1f} "
+            f"| val_nll {val['nll']:8.1f} | val_bpd {val['bpd']:.3f} "
+            f"| {time.time()-t0:5.0f}s"
+        )
 
         save_checkpoint(model, cfg, history, global_step)
 
