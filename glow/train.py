@@ -95,7 +95,7 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
 
             optimizer.zero_grad(set_to_none=True)
             nll.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
+            grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
             optimizer.step()
 
             nll_v = float(nll.detach())
@@ -114,9 +114,10 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
                 history["level_logpz"].append(level_logpz)
                 history["level_logdet"].append(level_logdet)
                 cur_lr = optimizer.param_groups[0]["lr"]
-                batch_bar.set_postfix(nll=f"{running_nll:.1f}", bpd=f"{float(bpd.detach()):.3f}", lr=f"{cur_lr:.2e}")
+                batch_bar.set_postfix(nll=f"{running_nll:.1f}", bpd=f"{float(bpd.detach()):.3f}", lr=f"{cur_lr:.2e}", gnorm=f"{float(grad_norm):.2f}")
                 msg = (f"[ep {epoch:02d} it {global_step:05d}] "
                        f"nll(run)={running_nll:8.1f}  bpd={float(bpd.detach()):6.3f}  "
+                       f"gnorm={float(grad_norm):.2f}  "
                        f"logpz/lvl={['%.0f' % v for v in level_logpz]}  "
                        f"logdet/lvl={['%.0f' % v for v in level_logdet]}")
                 tqdm.write(msg)
