@@ -104,17 +104,21 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
             epoch_n += x.shape[0]
 
             if global_step % cfg.log_every == 0:
+                _lpz = diag["level_logpz"].detach().mean(0).tolist()
+                _ldet = diag["level_logdet"].detach().mean(0).tolist()
+                level_logpz = _lpz if isinstance(_lpz, list) else [_lpz]
+                level_logdet = _ldet if isinstance(_ldet, list) else [_ldet]
                 history["iter"].append(global_step)
                 history["train_nll"].append(running_nll)
                 history["train_bpd"].append(float(bpd.detach()))
-                history["level_logpz"].append(diag["level_logpz"])
-                history["level_logdet"].append(diag["level_logdet"])
+                history["level_logpz"].append(level_logpz)
+                history["level_logdet"].append(level_logdet)
                 cur_lr = optimizer.param_groups[0]["lr"]
                 batch_bar.set_postfix(nll=f"{running_nll:.1f}", bpd=f"{float(bpd.detach()):.3f}", lr=f"{cur_lr:.2e}")
                 msg = (f"[ep {epoch:02d} it {global_step:05d}] "
                        f"nll(run)={running_nll:8.1f}  bpd={float(bpd.detach()):6.3f}  "
-                       f"logpz/lvl={['%.0f' % v for v in diag['level_logpz']]}  "
-                       f"logdet/lvl={['%.0f' % v for v in diag['level_logdet']]}")
+                       f"logpz/lvl={['%.0f' % v for v in level_logpz]}  "
+                       f"logdet/lvl={['%.0f' % v for v in level_logdet]}")
                 tqdm.write(msg)
 
             global_step += 1

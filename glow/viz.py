@@ -27,7 +27,10 @@ def diagnostics_curve(history: Dict):
     its = history["iter"]
     logpz = np.array(history["level_logpz"])      # [n_log, L]
     logdet = np.array(history["level_logdet"])    # [n_log, L]
-    L = logpz.shape[1] if logpz.ndim == 2 else 1
+    if logpz.ndim == 1:
+        logpz = logpz[:, None]
+        logdet = logdet[:, None]
+    L = logpz.shape[1]
     fig, ax = plt.subplots(1, 2, figsize=(12, 4))
     for i in range(L):
         ax[0].plot(its, logpz[:, i], label=f"level {i+1}")

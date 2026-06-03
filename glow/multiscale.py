@@ -92,7 +92,8 @@ class Glow(nn.Module):
         y, logdet = preprocess(x, self.cfg)
         log_pz = y.new_zeros(y.shape[0])
         z_list: List[torch.Tensor] = []
-        diag = {"level_logpz": [], "level_logdet": [], "preprocess_logdet": float(logdet.mean().detach())}
+        diag_logpz: List[torch.Tensor] = []
+        diag_logdet: List[torch.Tensor] = []
 
         for level in range(self.L):
             level_ld = y.new_zeros(y.shape[0])
@@ -110,10 +111,16 @@ class Glow(nn.Module):
                 lp = gaussian_logp(z_i)
                 z_list.append(z_i)
             log_pz = log_pz + lp
-            diag["level_logpz"].append(float(lp.mean().detach()))
-            diag["level_logdet"].append(float(level_ld.mean().detach()))
+            diag_logpz.append(lp.mean())
+            diag_logdet.append(level_ld.mean())
 
         if return_diagnostics:
+            # shape [1, L] so DataParallel.gather concatenates along dim 0 -> [num_gpus, L],
+            # and .mean(0) in train.py then gives the correct per-level [L] averages.
+            diag = {
+                "level_logpz": torch.stack(diag_logpz).unsqueeze(0),   # [1, L]
+                "level_logdet": torch.stack(diag_logdet).unsqueeze(0),  # [1, L]
+            }
             return z_list, log_pz, logdet, diag
         return z_list, log_pz, logdet
 

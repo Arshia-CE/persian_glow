@@ -12,22 +12,20 @@ from .config import GlowConfig
 
 
 def ensure_extracted(cfg: GlowConfig) -> str:
-    """Extract the dataset zip once into cfg.data_root and return the folder
-    that directly contains the digit class sub-directories."""
-    os.makedirs(cfg.data_root, exist_ok=True)
-
+    """
+    Returns the path that directly contains the digit class sub-directories (0-9).
+    """
     if any(os.path.isdir(os.path.join(cfg.data_root, str(d))) for d in range(10)):
         return cfg.data_root
-    with zipfile.ZipFile(cfg.zip_path, "r") as zf:
-        zf.extractall(cfg.data_root)
 
-    if not any(os.path.isdir(os.path.join(cfg.data_root, str(d))) for d in range(10)):
+    if os.path.exists(cfg.data_root):
         for name in os.listdir(cfg.data_root):
             sub = os.path.join(cfg.data_root, name)
             if os.path.isdir(sub) and any(
                 os.path.isdir(os.path.join(sub, str(d))) for d in range(10)
             ):
                 return sub
+
     return cfg.data_root
 
 
