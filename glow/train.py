@@ -57,6 +57,10 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
     os.makedirs(cfg.out_dir, exist_ok=True)
     model.to(cfg.device)
 
+    if torch.cuda.device_count() > 1:
+        tqdm.write(f"Using {torch.cuda.device_count()} GPUs via DataParallel")
+        model = torch.nn.DataParallel(model)
+
     # trigger ActNorm data-dependent init on the first real minibatch
     data_dependent_init(model, train_loader, cfg)
 
@@ -143,11 +147,12 @@ def train(model, train_loader, val_loader, cfg: GlowConfig) -> Dict:
 def save_checkpoint(model, cfg: GlowConfig, history: Dict, step: int):
     os.makedirs(cfg.out_dir, exist_ok=True)
     path = os.path.join(cfg.out_dir, cfg.ckpt_name)
+    raw = model.module if isinstance(model, torch.nn.DataParallel) else model
     torch.save(
         {
-            "model_state": model.state_dict(),
+            "model_state": raw.state_dict(),
             "cfg": cfg.__dict__,
-            "latent_shapes": model.latent_shapes,
+            "latent_shapes": raw.latent_shapes,
             "history": history,
             "step": step,
         },
