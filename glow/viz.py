@@ -78,7 +78,7 @@ def sample_grid(model, n: int = 64, nrow: int = 8, temperature: float = 0.7,
 
 
 def latent_interpolation(model, z_start_list, z_end_list, steps: int = 10,
-                         device=None):
+                         device=None, title: str = "Latent-space interpolation"):
     """Linear interpolation z_a = (1-a) z_start + a z_end across `steps` and
     decode each through the reverse pass.  z_*_list are per-level latent lists
     for a SINGLE sample (batch dim = 1)."""
@@ -92,7 +92,7 @@ def latent_interpolation(model, z_start_list, z_end_list, steps: int = 10,
     canvas = _grid(imgs, nrow=1)
     fig, ax = plt.subplots(figsize=(1.4 * steps, 1.8))
     ax.imshow(canvas, cmap="gray", vmin=0, vmax=1)
-    ax.set_title("Latent-space interpolation")
+    ax.set_title(title)
     ax.axis("off")
     fig.tight_layout()
     return fig, imgs

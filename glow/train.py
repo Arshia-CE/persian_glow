@@ -8,7 +8,9 @@ from tqdm.auto import tqdm
 
 from .config import GlowConfig
 from .losses import nll_and_bpd
-
+from .config import GlowConfig
+from .multiscale import Glow
+import dataclasses
 
 def _set_lr(optimizer, lr):
     for g in optimizer.param_groups:
@@ -158,9 +160,8 @@ def load_checkpoint(path, model=None, map_location="cpu"):
     stored config.  Returns (model, ckpt_dict)."""
     ckpt = torch.load(path, map_location=map_location, weights_only=False)
     if model is None:
-        from .config import GlowConfig
-        from .multiscale import Glow
-        cfg = GlowConfig(**ckpt["cfg"])
+        valid_keys = {f.name for f in dataclasses.fields(GlowConfig)}
+        cfg = GlowConfig(**{k: v for k, v in ckpt["cfg"].items() if k in valid_keys})
         model = Glow(cfg)
     model.load_state_dict(ckpt["model_state"])
     model.eval()

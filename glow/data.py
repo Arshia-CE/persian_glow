@@ -63,7 +63,6 @@ class PersianDigits(Dataset):
 
 
 def _to_float(img: Image.Image) -> "np.ndarray":
-    import numpy as np
     a = np.asarray(img, dtype="float32")
     a = (a > 127).astype("float32")   # robustly binarise -> {0.,1.}
     return a
