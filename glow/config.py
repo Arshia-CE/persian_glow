@@ -40,7 +40,7 @@ class GlowConfig:
     #  checkpoints     
     log_every: int = 50           
     out_dir: str = "./runs"       
-    ckpt_name: str = "glow_persian_16_3_256.pt"
+    ckpt_name: str = "glow_persian.pt"
 
     device: str = field(default_factory=lambda: "cuda" if torch.cuda.is_available() else "cpu")
 

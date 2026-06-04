@@ -87,6 +87,7 @@ def latent_interpolation(model, z_start_list, z_end_list, steps: int = 10,
     decode each through the reverse pass.  z_*_list are per-level latent lists
     for a SINGLE sample (batch dim = 1)."""
     device = device or next(model.parameters()).device
+    model.to(device)
     z0 = model.flatten_latents(z_start_list).to(device)   # [1,D]
     z1 = model.flatten_latents(z_end_list).to(device)
     alphas = torch.linspace(0, 1, steps, device=device).view(-1, 1)
