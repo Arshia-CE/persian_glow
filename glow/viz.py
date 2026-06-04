@@ -1,4 +1,4 @@
-from typing import Dict, List
+from typing import Dict
 
 import torch
 import numpy as np
@@ -48,7 +48,7 @@ def _grid(images: torch.Tensor, nrow: int, pad: int = 2, pad_value: float = 1.0)
     (white by default) drawn between tiles and around the border, so each
     individual sample is clearly delineated."""
     images = images.detach().cpu().clamp(0, 1)
-    N, C, H, W = images.shape
+    N, _, H, W = images.shape
     ncol = int(np.ceil(N / nrow))
     Hc = nrow * H + pad * (nrow + 1)
     Wc = ncol * W + pad * (ncol + 1)
@@ -68,6 +68,8 @@ def sample_grid(model, n: int = 64, nrow: int = 8, temperature: float = 0.7,
     `threshold` (legitimate here: the digits are 1-bit, and dequantisation maps
     black->[0,0.5), white->[0.5,1)), which removes the dequantisation speckle so
     the digit shape is visible."""
+    if device:
+        model.to(device)
     imgs = model.sample(n, temperature=temperature, device=device)
     shown = (imgs > threshold).float() if binarize else imgs
     canvas = _grid(shown, nrow, pad=pad, pad_value=1.0)
